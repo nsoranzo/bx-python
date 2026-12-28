@@ -19,8 +19,10 @@ from struct import (
 from numpy import (
     array,
     concatenate,
+    empty,
     frombuffer,
     nan,
+    ndarray,
     resize,
     zeros,
 )
@@ -99,9 +101,11 @@ class BinnedArray:
             self.init_bin(bin)
         self.bins[bin][offset] = value
 
-    def get_range(self, start, end):
+    def get_range(self, start: int, end: int) -> ndarray:
         size = end - start
         assert size >= 0
+        if size == 0:
+            return empty(0, self.typecode)
         rval = []
         while size > 0:
             bin, offset = self.get_bin_offset(start)
@@ -236,9 +240,11 @@ class FileBinnedArray:
         else:
             return self.default
 
-    def get_range(self, start, end):
+    def get_range(self, start: int, end: int) -> ndarray:
         size = end - start
         assert size >= 0
+        if size == 0:
+            return empty(0, self.typecode)
         rval = []
         while size > 0:
             bin, offset = self.get_bin_offset(start)

@@ -2,6 +2,8 @@
 Tests for `bx.binned_array`.
 """
 
+from pathlib import Path
+
 import pytest
 from numpy import (
     allclose,
@@ -62,6 +64,22 @@ def test_simple(source_target):
             ",".join(map(str, source[a : a + 10])),
             ",".join(map(str, target[a : a + 10])),
         )
+
+
+@pytest.mark.parametrize("typecode", ["f", "d"])
+def test_empty_slice(tmp_path: Path, typecode: str) -> None:
+    target = BinnedArray(128, nan, 1000, typecode=typecode)
+    target[200] = 1.0
+    path = tmp_path / "binned_array"
+    with path.open("wb") as f:
+        target.to_file(f)
+    with path.open("rb") as f:
+        for binned_array in (target, FileBinnedArray(f)):
+            # Empty slices in a bin without values, in one with values, and at the end
+            for i in (0, 200, 1000):
+                result = binned_array[i:i]
+                assert result.shape == (0,)
+                assert result.dtype == typecode
 
 
 def test_file(source_target):
