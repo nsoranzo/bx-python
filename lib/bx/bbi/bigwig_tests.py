@@ -96,7 +96,7 @@ class TestBigWig:
         assert data is None
 
     @pytest.mark.parametrize("line", open("test_data/bbi_tests/test.expectation").readlines())
-    def test_summary_from_file(self, line):
+    def test_summary_from_file(self, line: str) -> None:
         fields = line.split()
         chrom = fields[0]
         start = int(fields[1])
@@ -106,7 +106,10 @@ class TestBigWig:
         values = [float(v.replace("n/a", "NaN")) for v in fields[5:]]
         sd = self.bw.summarize(chrom, start, end, n)
         if t == "mean":
-            assert allclose(sd.sum_data / sd.valid_count, values)
+            # Regions without data give 0 / 0, i.e. NaN, as expected
+            with numpy.errstate(invalid="ignore"):
+                mean = sd.sum_data / sd.valid_count
+            assert allclose(mean, values)
         elif t == "min":
             assert allclose(sd.min_val, values)
         elif t == "max":
