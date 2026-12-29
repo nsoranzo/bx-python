@@ -10,10 +10,11 @@ from pyparsing import (
     alphas,
     CaselessLiteral,
     Combine,
-    delimitedList,
+    DelimitedList,
     Forward,
     nums,
     Optional,
+    ParserElement,
     QuotedString,
     Suppress,
     Word,
@@ -72,7 +73,7 @@ class Edge:
         return f"Edge( {self.length!r}, {self.tip!r} )"
 
 
-def create_parser():
+def create_parser() -> ParserElement:
     """
     Create a 'pyparsing' parser for newick format trees roughly based on the
     grammar here:
@@ -94,20 +95,20 @@ def create_parser():
     colon = Suppress(":")
     semi = Suppress(";")
     # Labels are either unquoted or single quoted, if unquoted underscores will be replaced with spaces
-    quoted_label = QuotedString("'", None, "''").setParseAction(lambda s, l, t: t[0])
-    simple_label = Word(alphas + nums + "_.").setParseAction(lambda s, l, t: t[0].replace("_", " "))
+    quoted_label = QuotedString("'", None, "''").set_parse_action(lambda s, l, t: t[0])
+    simple_label = Word(alphas + nums + "_.").set_parse_action(lambda s, l, t: t[0].replace("_", " "))
     label = quoted_label | simple_label
     # Branch length is a real number (note though that exponents are not in the spec!)
-    branch_length = real.setParseAction(lambda s, l, t: float(t[0]))
+    branch_length = real.set_parse_action(lambda s, l, t: float(t[0]))
     # Need to forward declare this due to circularity
     node_list = Forward()
     # A node might have an list of edges (for a subtree), a label, and/or a branch length
-    node = (Optional(node_list, None) + Optional(label, "") + Optional(colon + branch_length, None)).setParseAction(
+    node = (Optional(node_list, None) + Optional(label, "") + Optional(colon + branch_length, None)).set_parse_action(
         lambda s, l, t: Edge(t[2], Tree(t[1] or None, t[0]))
     )
-    node_list << (lpar + delimitedList(node) + rpar).setParseAction(lambda s, l, t: [t.asList()])
+    node_list << (lpar + DelimitedList(node) + rpar).set_parse_action(lambda s, l, t: [t.as_list()])
     # The root cannot have a branch length
-    tree = (node_list + Optional(label, "") + semi).setParseAction(lambda s, l, t: Tree(t[1] or None, t[0]))
+    tree = (node_list + Optional(label, "") + semi).set_parse_action(lambda s, l, t: Tree(t[1] or None, t[0]))
     # Return the outermost element
     return tree
 
@@ -120,8 +121,8 @@ class NewickParser:
     def __init__(self):
         self.parser = create_parser()
 
-    def parse_string(self, s):
-        return self.parser.parseString(s)[0]
+    def parse_string(self, s: str) -> Tree:
+        return self.parser.parse_string(s)[0]
 
 
 newick_parser = NewickParser()

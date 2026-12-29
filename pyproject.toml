@@ -40,7 +40,7 @@ classifiers = [
 requires-python = ">=3.11"
 dependencies = [
     "numpy",
-    "pyparsing",
+    "pyparsing>=3.1.0",
 ]
 
 [project.urls]
