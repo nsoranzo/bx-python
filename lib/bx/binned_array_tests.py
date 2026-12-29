@@ -11,6 +11,7 @@ from numpy import (
     concatenate,
     full,
     nan,
+    ndarray,
     zeros,
 )
 from numpy.random import default_rng
@@ -98,15 +99,17 @@ def test_slice_with_unset_bins(typecode: str) -> None:
         assert array_equal(result, source[start:end])
 
 
-def test_file(source_target):
+def test_file(tmp_path: Path, source_target: tuple[ndarray, BinnedArray]) -> None:
     source, target = source_target
+    path = tmp_path / "binned_array"
     # With a file (zlib)
-    target.to_file(open("/tmp/foo", "wb"))
-    target2 = FileBinnedArray(open("/tmp/foo", "rb"))
+    with path.open("wb") as f:
+        target.to_file(f)
+    target2 = FileBinnedArray(path.open("rb"))
     for i in range(len(source)):
         assert source[i] == target2[i], f"No match, index: {i}, source: {source[i]}, target: {target2[i]}"
     # Verify with slices
-    target2 = FileBinnedArray(open("/tmp/foo", "rb"))
+    target2 = FileBinnedArray(path.open("rb"))
     for _ in range(10):
         a = int(rng.random() * len(source))
         b = int(rng.random() * len(source))
@@ -120,16 +123,18 @@ def test_file(source_target):
         )
 
 
-def test_file_lzo(source_target):
+def test_file_lzo(tmp_path: Path, source_target: tuple[ndarray, BinnedArray]) -> None:
     source, target = source_target
+    path = tmp_path / "binned_array"
     # With a file (lzo)
-    target.to_file(open("/tmp/foo3", "wb"), comp_type="lzo")
-    target3 = FileBinnedArray(open("/tmp/foo3", "rb"))
+    with path.open("wb") as f:
+        target.to_file(f, comp_type="lzo")
+    target3 = FileBinnedArray(path.open("rb"))
     # Verify
     for i in range(len(source)):
         assert source[i] == target3[i], f"No match, index: {i}, source: {source[i]}, target: {target3[i]}"
     # Verify with slices
-    target3 = FileBinnedArray(open("/tmp/foo3", "rb"))
+    target3 = FileBinnedArray(path.open("rb"))
     for _ in range(10):
         a = int(rng.random() * len(source))
         b = int(rng.random() * len(source))
@@ -143,16 +148,16 @@ def test_file_lzo(source_target):
         )
 
 
-def test_binned_array_writer(source_target):
+def test_binned_array_writer(tmp_path: Path, source_target: tuple[ndarray, BinnedArray]) -> None:
     source, target = source_target
+    path = tmp_path / "binned_array"
     # Test with ba writer
-    o = open("/tmp/foo4", "wb")
-    w = BinnedArrayWriter(o, 128, comp_type="lzo")
-    for val in source:
-        w.write(val)
-    w.finish()
-    o.close()
+    with path.open("wb") as f:
+        w = BinnedArrayWriter(f, 128, comp_type="lzo")
+        for val in source:
+            w.write(val)
+        w.finish()
     # Verify
-    target4 = FileBinnedArray(open("/tmp/foo4", "rb"))
+    target4 = FileBinnedArray(path.open("rb"))
     for i in range(len(source)):
         assert allclose(source[i], target4[i]), f"No match, index: {i}, source: {source[i]}, target: {target4[i]}"
