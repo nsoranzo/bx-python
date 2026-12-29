@@ -38,14 +38,14 @@ class FileBinnedArrayDir(Mapping):
         self.dir = dir
         self.cache = {}
 
-    def __getitem__(self, key):
+    def __getitem__(self, key: str) -> FileBinnedArray:
         value = None
         if key in self.cache:
             value = self.cache[key]
         else:
             fname = os.path.join(self.dir, f"{key}.ba")
             if os.path.exists(fname):
-                value = FileBinnedArray(open(fname))
+                value = FileBinnedArray(open(fname, "rb"))
                 self.cache[key] = value
         if value is None:
             raise KeyError("File does not exist: " + fname)
