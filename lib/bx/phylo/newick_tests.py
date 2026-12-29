@@ -226,6 +226,6 @@ results = [
 ]
 
 
-@pytest.mark.parametrize("tree,result", zip(trees, results))
-def test_newick_tree(tree, result):
+@pytest.mark.parametrize("tree,result", list(zip(trees, results, strict=True)))
+def test_newick_tree(tree: str, result: Tree) -> None:
     assert newick_parser.parse_string(tree) == result
