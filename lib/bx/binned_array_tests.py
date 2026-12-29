@@ -7,7 +7,9 @@ from pathlib import Path
 import pytest
 from numpy import (
     allclose,
+    array_equal,
     concatenate,
+    full,
     nan,
     zeros,
 )
@@ -80,6 +82,20 @@ def test_empty_slice(tmp_path: Path, typecode: str) -> None:
                 result = binned_array[i:i]
                 assert result.shape == (0,)
                 assert result.dtype == typecode
+
+
+@pytest.mark.parametrize("typecode", ["f", "d"])
+def test_slice_with_unset_bins(typecode: str) -> None:
+    # Only the second of the 8 bins has values
+    source = full(1000, 0.1, typecode)
+    source[200] = 1.0
+    target = BinnedArray(128, 0.1, len(source), typecode=typecode)
+    target[200] = 1.0
+    # Within an unset bin, across unset bins, and across set and unset bins
+    for start, end in ((10, 20), (300, 700), (100, 300), (0, 1000)):
+        result = target[start:end]
+        assert result.dtype == typecode
+        assert array_equal(result, source[start:end])
 
 
 def test_file(source_target):

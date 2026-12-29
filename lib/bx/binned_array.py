@@ -116,7 +116,7 @@ class BinnedArray:
                     size -= delta
                     start += delta
                 else:
-                    rval.append(resize(array(self.default, "f"), (size,)))
+                    rval.append(resize(array(self.default, self.typecode), (size,)))
                     size = 0
             else:
                 if delta < size:
